@@ -34,11 +34,11 @@ COLORS = {
     '#000', '#fff', '#242424', '#b9bcbe', '#d9dadb',
     '#f0a015', '#ffd585', '#e8960c',
     '#d8432e', '#2f86b5', '#1f8f5f', '#ffb619',
+    '#eaf6fb',
 }
 #colors of drawings that predate the guidelines: do not add any
 OTHER_COLORS = {
     'icons/fix': {'#f7c9a0'},
-    'icons/later': {'#eaf6fb'},
     'icons/theme-classic': {'#595d60'},
 }
 
