@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# This file is part of Galette icons (https://galette.eu).
+# SPDX-FileCopyrightText: Copyright © 2026 The Galette Team
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Build index.html, the page displaying all drawings; with --check, only tell whether it is up to date"""
+
+import json
+import sys
+from html import escape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SETS = {
+    'icons': ('Icons', 'From 40 pixels.', (54,)),
+    'plugins': ('Plugins', 'From 40 pixels.', (54,)),
+    'small': ('Small drawings', 'Down to 16 pixels, their outline is part of them.', (16, 32)),
+}
+PAGE = '''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galette icons</title>
+<link rel="icon" href="small/galette.svg">
+<style>
+:root {{ color-scheme: light dark; --bg: light-dark(#fdfcf9, #19191a); --card: light-dark(#fff, #222224); --line: light-dark(#d8d5cd, #444); --text: light-dark(#333, #e2e2e2); --soft: light-dark(#666, #aaa); }}
+body {{ margin: 0 auto; max-width: 70rem; padding: 1.5rem 1rem 4rem; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }}
+input {{ box-sizing: border-box; width: 100%; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--card); color: inherit; font: inherit; }}
+ul {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }}
+li {{ overflow: hidden; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); }}
+li[hidden], section[hidden] {{ display: none; }}
+.views {{ display: grid; grid-template-columns: 1fr 1fr; }}
+.views span {{ display: flex; align-items: center; justify-content: center; gap: .5rem; height: 6rem; background: #fff; }}
+.views span + span {{ background: #1b1b1c; }}
+.large .views span + span img {{ filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }}
+p {{ margin: .3rem 0; }}
+li p {{ padding: 0 .8rem; color: var(--soft); font-size: .9rem; }}
+code {{ color: var(--text); font-size: .9rem; user-select: all; }}
+</style>
+</head>
+<body>
+<h1>Galette icons</h1>
+<p>Version {version}, {count} drawings. See <a href="https://github.com/galette/icons">how to use them</a>.</p>
+<p><label for="search">Search, in English or French</label></p>
+<input id="search" type="search" autocomplete="off">
+<p id="none" role="status"></p>
+{sections}
+<script>
+const items = [...document.querySelectorAll('li')];
+const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\\p{{M}}/gu, '');
+document.getElementById('search').addEventListener('input', (event) => {{
+  const words = plain(event.target.value).split(/\\s+/).filter(Boolean);
+  for (const item of items) {{
+    const text = plain(item.dataset.search);
+    item.hidden = !words.every((word) => text.includes(word));
+  }}
+  for (const section of document.querySelectorAll('section')) {{
+    section.hidden = !section.querySelector('li:not([hidden])');
+  }}
+  document.getElementById('none').textContent = items.some((item) => !item.hidden) ? '' : 'No drawing found';
+}});
+</script>
+</body>
+</html>
+'''
+
+
+def build():
+    catalogue = json.loads((ROOT / 'catalogue.json').read_text(encoding='utf-8'))
+    names = [f'{name}/{path.stem}' for name in SETS for path in sorted((ROOT / name).glob('*.svg'))]
+    if set(names) != set(catalogue):
+        sys.exit('catalogue.json does not match the drawings: ' + ', '.join(sorted(set(names) ^ set(catalogue))))
+    sections = []
+    for key, (title, note, sizes) in SETS.items():
+        items = []
+        for name in (name for name in names if name.startswith(f'{key}/')):
+            label = catalogue[name].split(' | ')[0]
+            views = ''.join(f'<img src="{name}.svg" alt="" width="{size}" height="{size}">' for size in sizes)
+            items.append(
+                f'<li data-search="{escape(name + " " + catalogue[name])}"><div class="views" aria-hidden="true">'
+                f'<span>{views}</span><span>{views}</span></div>'
+                f'<p><code>{name}</code></p><p>{escape(label)}</p></li>'
+            )
+        sections.append(
+            f'<section class="{"small" if key == "small" else "large"}"><h2>{title}</h2><p>{note}</p>\n<ul>\n'
+            + '\n'.join(items) + '\n</ul></section>'
+        )
+    version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
+    return PAGE.format(version=version, count=len(names), sections='\n'.join(sections))
+
+
+if __name__ == '__main__':
+    page, target = build(), ROOT / 'index.html'
+    if '--check' in sys.argv[1:]:
+        if not target.is_file() or target.read_text(encoding='utf-8') != page:
+            sys.exit('index.html is not up to date: run bin/catalogue')
+    else:
+        target.write_text(page, encoding='utf-8')

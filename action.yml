@@ -1,0 +1,13 @@
+name: Check Galette icons
+description: Check that the drawings copied in a project are the ones of this version
+inputs:
+  path:
+    description: Directory of the project
+    default: .
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PROJECT: ${{ inputs.path }}
+      run: python3 "$GITHUB_ACTION_PATH/bin/galette-icons" check "$PROJECT"

@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+# This file is part of Galette icons (https://galette.eu).
+# SPDX-FileCopyrightText: Copyright © 2026 The Galette Team
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Copy Galette icons in a project, and check that the copies are up to date.
+
+A project lists the drawings it wants in .galette-icons.json:
+
+    {
+        "version": "1.0.0",
+        "icons": {
+            "ui/images/icons/users.svg": "icons/users",
+            "images/dark/users.svg": "icons/users@outline"
+        }
+    }
+"""
+
+import argparse
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MANIFEST = '.galette-icons.json'
+#directory of the drawings: side of their viewBox
+SETS = {'icons': 128, 'plugins': 128, 'small': 32}
+OUTLINE = '@outline'
+#what is added to the width of lines to get the outline
+OUTLINE_WIDTH = 7
+COLORS = {
+    '#000', '#fff', '#242424', '#b9bcbe', '#d9dadb',
+    '#f0a015', '#ffd585', '#e8960c',
+    '#d8432e', '#2f86b5', '#1f8f5f', '#ffb619',
+}
+#colors of drawings that predate the guidelines: do not add any
+OTHER_COLORS = {
+    'icons/fix': {'#f7c9a0'},
+    'icons/later': {'#eaf6fb'},
+    'icons/theme-classic': {'#595d60'},
+}
+
+
+class IconsError(Exception):
+    """An error to be displayed as is"""
+
+
+def get_version():
+    return (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
+
+
+def get_names():
+    return [f'{name}/{path.stem}' for name in SETS for path in sorted((ROOT / name).glob('*.svg'))]
+
+
+def add_outline(svg, name):
+    """Add a light outline, for dark backgrounds: the same drawing below, white and with thicker lines"""
+    if 'viewBox="0 0 128 128"' not in svg:
+        raise IconsError(f'{name}: small drawings already have an outline')
+    if '<mask' in svg or 'clip-path' in svg:
+        raise IconsError(f'{name}: no outline can be added to a drawing that has a mask')
+    match = re.fullmatch(r'(<svg[^>]*>)(<defs>.*?</defs>)?(.*)(</svg>)\s*', svg, flags=re.S)
+    if match is None:
+        raise IconsError(f'{name}: unexpected content')
+    start, defs, body, end = match.groups()
+    below = re.sub(r'(?<!-)stroke="#[0-9a-f]+"', 'stroke="#fff"', body)
+    below = re.sub(r'fill="(?!none)[^"]+"', 'fill="#fff"', below)
+    below = re.sub(
+        r'stroke-width="([\d.]+)"',
+        lambda width: f'stroke-width="{float(width[1]) + OUTLINE_WIDTH:g}"',
+        below
+    )
+    return f'{start}{defs or ""}<g transform="translate(4 4) scale(.9375)">{below}{body}</g>{end}\n'
+
+
+def get_icon(name):
+    """Get the content of a drawing, such as icons/users or icons/users@outline"""
+    base = name.removesuffix(OUTLINE)
+    if base not in get_names():
+        raise IconsError(f'{name}: no such drawing, see "galette-icons list"')
+    path = ROOT / f'{base}.svg'
+    if base == name:
+        return path.read_bytes()
+    return add_outline(path.read_text(encoding='utf-8'), name).encode()
+
+
+def read_manifest(project):
+    path = project / MANIFEST
+    try:
+        manifest = json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        raise IconsError(f'{path} is missing') from None
+    except json.JSONDecodeError as error:
+        raise IconsError(f'{path}: {error}') from None
+    icons = manifest.get('icons') if isinstance(manifest, dict) else None
+    if not isinstance(icons, dict) or not all(isinstance(name, str) for name in icons.values()):
+        raise IconsError(f'{path}: "icons" must give the drawing of each file')
+    for target in icons:
+        if not target.endswith('.svg') or not (project / target).resolve().is_relative_to(project.resolve()):
+            raise IconsError(f'{path}: {target} is not an SVG file of the project')
+    return manifest
+
+
+def sync(project):
+    """Copy the drawings of a project, and store the version they come from"""
+    manifest = read_manifest(project)
+    #read everything first: nothing is written if a drawing is missing
+    contents = {target: get_icon(name) for target, name in manifest['icons'].items()}
+    changed = 0
+    for target, content in contents.items():
+        path = project / target
+        if path.is_file() and path.read_bytes() == content:
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        print(f'{target}: updated')
+        changed += 1
+    if manifest.get('version') != get_version():
+        manifest = {'version': get_version(), **{key: value for key, value in manifest.items() if key != 'version'}}
+        (project / MANIFEST).write_text(
+            json.dumps(manifest, indent=4, ensure_ascii=False) + '\n',
+            encoding='utf-8'
+        )
+    print(f'{len(contents)} drawings, {changed} updated (version {get_version()})')
+    return 0
+
+
+def check(project):
+    """Check that the drawings of a project are the ones of this version"""
+    manifest = read_manifest(project)
+    errors = []
+    if manifest.get('version') != get_version():
+        errors.append(f'{MANIFEST}: version is {manifest.get("version")}, not {get_version()}')
+    for target, name in manifest['icons'].items():
+        path = project / target
+        if not path.is_file():
+            errors.append(f'{target}: missing')
+        elif path.read_bytes() != get_icon(name):
+            errors.append(f'{target}: differs from {name}')
+    for error in errors:
+        print(error, file=sys.stderr)
+    if errors:
+        print('Run "galette-icons sync" to update them.', file=sys.stderr)
+        return 1
+    print(f'{len(manifest["icons"])} drawings are up to date (version {get_version()})')
+    return 0
+
+
+def lint():
+    """Check the drawings themselves"""
+    errors = []
+    for name in get_names():
+        content = (ROOT / f'{name}.svg').read_text(encoding='utf-8')
+        try:
+            root = ET.fromstring(content)
+        except ET.ParseError as error:
+            errors.append(f'{name}: {error}')
+            continue
+        side = SETS[name.split('/')[0]]
+        if root.get('viewBox') != f'0 0 {side} {side}':
+            errors.append(f'{name}: viewBox must be "0 0 {side} {side}"')
+        for element in root.iter():
+            tag = element.tag.rpartition('}')[2]
+            if tag in ('script', 'style', 'image', 'text', 'foreignObject', 'use'):
+                errors.append(f'{name}: <{tag}> is not allowed')
+            if any(key.rpartition('}')[2] == 'href' or key.startswith('on') for key in element.attrib):
+                errors.append(f'{name}: links and scripts are not allowed')
+        colors = set(re.findall(r'#[0-9a-f]{3,8}\b', re.sub(r'url\(#[^)]*\)', '', content.lower())))
+        for color in sorted(colors - COLORS - OTHER_COLORS.get(name, set())):
+            errors.append(f'{name}: {color} is not a color of the family')
+    for error in errors:
+        print(error, file=sys.stderr)
+    if not errors:
+        print(f'{len(get_names())} drawings checked')
+    return 1 if errors else 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Copy Galette icons in a project, and check the copies.')
+    parser.add_argument('--version', action='version', version=get_version())
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name, text in {
+        'sync': f'copy the drawings listed in {MANIFEST}',
+        'check': 'check that the copies are up to date'
+    }.items():
+        command = commands.add_parser(name, help=text)
+        command.add_argument('project', nargs='?', type=Path, default=Path('.'), help='directory of the project')
+    commands.add_parser('list', help='list the drawings')
+    commands.add_parser('lint', help='check the drawings themselves')
+    args = parser.parse_args(argv)
+    try:
+        match args.command:
+            case 'sync':
+                return sync(args.project)
+            case 'check':
+                return check(args.project)
+            case 'lint':
+                return lint()
+        print('\n'.join(get_names()))
+        return 0
+    except IconsError as error:
+        print(error, file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())
