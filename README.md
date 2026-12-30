@@ -2,7 +2,7 @@
 
 Drawings shared by [Galette](https://galette.eu), its plugins, its websites and its documentation, all drawn around the biscuit of the logo.
 
-`index.html` displays all of them, on a light and on a dark background, and can be searched in English and in French.
+[The page of the drawings](https://galette.github.io/icons/) displays all of them, on a light and on a dark background, and can be searched in English and in French. It is `index.html`, built by `bin/catalogue`; its look comes from [the Galette theme](https://github.com/galette/theme-ghpages), loaded from its site.
 
 | Directory | Use |
 |---|---|
