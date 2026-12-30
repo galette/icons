@@ -20,6 +20,12 @@ SETS = {
 # site: the page follows the theme with nothing to copy. The markup has to keep
 # to the classes of its _includes/landing.html.
 THEME = 'https://galette.github.io/theme-ghpages/assets'
+SOCIAL = {
+    'GitHub': 'https://github.com/galette',
+    'Mastodon': 'https://framapiaf.org/@galette',
+    'Matrix': 'https://matrix.to/#/%23galette:matrix.org',
+    'Discord': 'https://discord.gg/98g2e3xka8',
+}
 PAGE = '''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,10 +51,8 @@ PAGE = '''<!DOCTYPE html>
 .landing .views span {{ display: flex; align-items: center; justify-content: center; gap: 8px; height: 96px; background: #fff; }}
 .landing .views span + span {{ background: #19191a; }}
 .landing .large .views span + span img {{ filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }}
-.landing .fact code, .landing .end code {{ padding: 0; background: none; color: var(--ink); font-size: 15px; }}
-.landing .fact code {{ user-select: all; }}
+.landing .fact code {{ padding: 0; background: none; color: var(--ink); font-size: 15px; user-select: all; }}
 .landing .band.grey code {{ color: #fff; }}
-.landing .end {{ padding-block: 28px; font-size: 15px; }}
 .landing .name img {{ margin: 0; }}
 @media (max-width: 560px) {{
   .landing .facts {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }}
@@ -84,9 +88,18 @@ PAGE = '''<!DOCTYPE html>
 <main id="content">
 {sections}
 </main>
-<footer class="band {last} end"><div class="in">
-<p>Built from <code>catalogue.json</code> in <a href="https://github.com/galette/icons">galette/icons</a>. The drawings are free, under the GNU General Public License, version 3 or later.</p>
-</div></footer>
+<div class="band grey closing"><div class="in">
+<aside aria-label="Galette">
+<p class="site"><a href="https://galette.eu">galette.eu</a> <span>Galette, a free membership management tool for associations</span></p>
+</aside>
+<footer class="site-footer">
+<p class="footer-line">These drawings are made and maintained by the Galette team. <a href="https://galette.eu/site/contact/">Get in touch</a></p>
+<p class="footer-line"><a href="https://github.com/galette/icons/blob/HEAD/LICENSE">Drawings under GPLv3</a> &mdash; <a href="https://github.com/galette/icons">Source on GitHub</a> &mdash; <a href="https://galette.eu">&copy; The Galette Team</a></p>
+<nav class="social-media-list" aria-label="Galette on the web">
+{social}
+</nav>
+</footer>
+</div></div>
 <script>
 const items = [...document.querySelectorAll('.fact')];
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\\p{{M}}/gu, '');
@@ -129,8 +142,12 @@ def build():
             '<ul class="facts">\n' + '\n'.join(items) + '\n</ul></div></section>'
         )
     version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
-    last = ('black', 'grey')[len(sections) % 2]
-    return PAGE.format(theme=THEME, version=version, count=len(names), sections='\n'.join(sections), last=last)
+    social = '\n'.join(
+        f'<a href="{url}" title="{name}"><svg class="svg-icon" aria-hidden="true">'
+        f'<use href="{THEME}/images/social-icons.svg#{name.lower()}"></use></svg><span class="sr-only">{name}</span></a>'
+        for name, url in SOCIAL.items()
+    )
+    return PAGE.format(theme=THEME, version=version, count=len(names), sections='\n'.join(sections), social=social)
 
 
 if __name__ == '__main__':

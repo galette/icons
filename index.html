@@ -23,10 +23,8 @@
 .landing .views span { display: flex; align-items: center; justify-content: center; gap: 8px; height: 96px; background: #fff; }
 .landing .views span + span { background: #19191a; }
 .landing .large .views span + span img { filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
-.landing .fact code, .landing .end code { padding: 0; background: none; color: var(--ink); font-size: 15px; }
-.landing .fact code { user-select: all; }
+.landing .fact code { padding: 0; background: none; color: var(--ink); font-size: 15px; user-select: all; }
 .landing .band.grey code { color: #fff; }
-.landing .end { padding-block: 28px; font-size: 15px; }
 .landing .name img { margin: 0; }
 @media (max-width: 560px) {
   .landing .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -257,9 +255,21 @@
 <li class="fact" data-search="small/stripe Stripe plugin, original drawing | paiement, carte bancaire"><div class="views" aria-hidden="true"><span><img src="small/stripe.svg" alt="" width="16" height="16"><img src="small/stripe.svg" alt="" width="32" height="32"></span><span><img src="small/stripe.svg" alt="" width="16" height="16"><img src="small/stripe.svg" alt="" width="32" height="32"></span></div><p><code>small/stripe</code></p><p>Stripe plugin, original drawing</p></li>
 </ul></div></section>
 </main>
-<footer class="band grey end"><div class="in">
-<p>Built from <code>catalogue.json</code> in <a href="https://github.com/galette/icons">galette/icons</a>. The drawings are free, under the GNU General Public License, version 3 or later.</p>
-</div></footer>
+<div class="band grey closing"><div class="in">
+<aside aria-label="Galette">
+<p class="site"><a href="https://galette.eu">galette.eu</a> <span>Galette, a free membership management tool for associations</span></p>
+</aside>
+<footer class="site-footer">
+<p class="footer-line">These drawings are made and maintained by the Galette team. <a href="https://galette.eu/site/contact/">Get in touch</a></p>
+<p class="footer-line"><a href="https://github.com/galette/icons/blob/HEAD/LICENSE">Drawings under GPLv3</a> &mdash; <a href="https://github.com/galette/icons">Source on GitHub</a> &mdash; <a href="https://galette.eu">&copy; The Galette Team</a></p>
+<nav class="social-media-list" aria-label="Galette on the web">
+<a href="https://github.com/galette" title="GitHub"><svg class="svg-icon" aria-hidden="true"><use href="https://galette.github.io/theme-ghpages/assets/images/social-icons.svg#github"></use></svg><span class="sr-only">GitHub</span></a>
+<a href="https://framapiaf.org/@galette" title="Mastodon"><svg class="svg-icon" aria-hidden="true"><use href="https://galette.github.io/theme-ghpages/assets/images/social-icons.svg#mastodon"></use></svg><span class="sr-only">Mastodon</span></a>
+<a href="https://matrix.to/#/%23galette:matrix.org" title="Matrix"><svg class="svg-icon" aria-hidden="true"><use href="https://galette.github.io/theme-ghpages/assets/images/social-icons.svg#matrix"></use></svg><span class="sr-only">Matrix</span></a>
+<a href="https://discord.gg/98g2e3xka8" title="Discord"><svg class="svg-icon" aria-hidden="true"><use href="https://galette.github.io/theme-ghpages/assets/images/social-icons.svg#discord"></use></svg><span class="sr-only">Discord</span></a>
+</nav>
+</footer>
+</div></div>
 <script>
 const items = [...document.querySelectorAll('.fact')];
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
