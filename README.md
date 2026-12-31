@@ -44,7 +44,7 @@ There is nothing to install: drawings are copied in the project that uses them, 
 3. Check in continuous integration that nobody has changed the copies. Use the version of `.galette-icons.json`:
 
    ```yaml
-   - uses: galette/icons@1.0.0
+   - uses: galette/icons@1.1.0
    ```
 
 To update, run `sync` again from a newer version. A drawing removed from the list is not removed from the project.
