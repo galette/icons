@@ -33,6 +33,8 @@ There is nothing to install: drawings are copied in the project that uses them, 
    filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
    ```
 
+   Small drawings have their own outline. `@plain` removes it, `@yellow` and `@dark` put them on a square, such as `small/galette@yellow`. Drawings mostly made of black lines have no `@dark` variant.
+
 2. From a clone of this repository, at the wanted version, copy them:
 
    ```sh
@@ -44,7 +46,7 @@ There is nothing to install: drawings are copied in the project that uses them, 
 3. Check in continuous integration that nobody has changed the copies. Use the version of `.galette-icons.json`:
 
    ```yaml
-   - uses: galette/icons@1.2.0
+   - uses: galette/icons@1.3.0
    ```
 
 To update, run `sync` again from a newer version. A drawing removed from the list is not removed from the project.
@@ -66,7 +68,7 @@ To release, change `VERSION`, run `bin/catalogue`, then create a tag of the same
 - The biscuit is made of two ellipses in large drawings, of a single one in small drawings, turned by -38 degrees; its height is 0.9 times its width. Gradients go from `#f0a015` to `#ffd585` on top, and from `#ffd585` to `#e8960c` below.
 - Lines are `#000`, dark parts `#242424`, light parts white, details `#b9bcbe` and shaded faces `#d9dadb`. Red `#d8432e`, blue `#2f86b5`, green `#1f8f5f` and yellow `#ffb619` are small touches. Glass and ice are `#eaf6fb`. Colour is never the only way to tell a state.
 - On a dark background, a drawing needs a light outline.
-- Files are named in English after what they are for (`reminders`), not after what they show (`bell`).
+- Files are named in English after what they are for (`reminders`), not after what they show (`bell`). Another drawing for the same use has a suffix (`registration-rosette`).
 - Add a drawing here first: copies are never changed in projects.
 
 ## License

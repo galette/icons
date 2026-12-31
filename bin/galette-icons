@@ -8,10 +8,11 @@
 A project lists the drawings it wants in .galette-icons.json:
 
     {
-        "version": "1.0.0",
+        "version": "1.3.0",
         "icons": {
             "ui/images/icons/users.svg": "icons/users",
-            "images/dark/users.svg": "icons/users@outline"
+            "images/dark/users.svg": "icons/users@outline",
+            "images/favicon.svg": "small/galette@yellow"
         }
     }
 """
@@ -27,7 +28,17 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = '.galette-icons.json'
 #directory of the drawings: side of their viewBox
 SETS = {'icons': 128, 'plugins': 128, 'small': 32}
+SVG = 'http://www.w3.org/2000/svg'
 OUTLINE = '@outline'
+#variants of small drawings, with the colors they change
+VARIANTS = {
+    '@plain': {},
+    '@yellow': {'#f0a015': '#fff3d6', '#ffd585': '#ffdf9e'},
+    '@dark': {'#f0a015': '#ffb619', '#ffd585': '#ffc94d', '#000': '#19191a', '#242424': '#8a8d90'},
+}
+#drawings made of black lines disappear on a black square
+NOT_DARK = {'small/legalnotices-balance', 'small/objectslend', 'small/objectslend-arrows'}
+SQUARES = {'@yellow': '#ffb619', '@dark': '#19191a'}
 #what is added to the width of lines to get the outline
 OUTLINE_WIDTH = 7
 COLORS = {
@@ -75,15 +86,52 @@ def add_outline(svg, name):
     return f'{start}{defs or ""}<g transform="translate(4 4) scale(.9375)">{below}{body}</g>{end}\n'
 
 
+def get_variant(svg, name, variant):
+    """Remove the outline of a small drawing, and put it on a square if the variant has one"""
+    if 'viewBox="0 0 32 32"' not in svg:
+        raise IconsError(f'{name}: only small drawings have this variant')
+    root = ET.fromstring(svg)
+    drawing = root.find(f'{{{SVG}}}g')
+    layers = drawing.findall(f'{{{SVG}}}g')
+    if len(layers) < 2 or layers[0].get('stroke') != '#fff':
+        raise IconsError(f'{name}: unexpected content')
+    drawing.remove(layers[0])
+    for element in root.iter():
+        for key in ('fill', 'stroke', 'stop-color'):
+            if element.get(key) in VARIANTS[variant]:
+                element.set(key, VARIANTS[variant][element.get(key)])
+    #the drawing itself is reduced to make room for its outline
+    if drawing.get('transform') in ('translate(1.400 1.400) scale(.9125)', 'translate(1.4 1.4) scale(.9125)'):
+        del drawing.attrib['transform']
+    if variant in SQUARES:
+        root.remove(drawing)
+        square = ET.SubElement(root, f'{{{SVG}}}g', {'transform': 'translate(3.2 3.2) scale(.8)'})
+        square.append(drawing)
+        root.insert(1, ET.Element(
+            f'{{{SVG}}}rect',
+            {'width': '32', 'height': '32', 'rx': '7', 'fill': SQUARES[variant]}
+        ))
+    ET.register_namespace('', SVG)
+    return ET.tostring(root, encoding='unicode') + '\n'
+
+
 def get_icon(name):
-    """Get the content of a drawing, such as icons/users or icons/users@outline"""
-    base = name.removesuffix(OUTLINE)
+    """Get the content of a drawing, such as icons/users, icons/users@outline or small/maps@yellow"""
+    base, at, variant = name.partition('@')
+    variant = at + variant
     if base not in get_names():
         raise IconsError(f'{name}: no such drawing, see "galette-icons list"')
     path = ROOT / f'{base}.svg'
     if base == name:
         return path.read_bytes()
-    return add_outline(path.read_text(encoding='utf-8'), name).encode()
+    svg = path.read_text(encoding='utf-8')
+    if variant == OUTLINE:
+        return add_outline(svg, name).encode()
+    if variant == '@dark' and base in NOT_DARK:
+        raise IconsError(f'{name}: this drawing cannot be read on a black square')
+    if variant in VARIANTS:
+        return get_variant(svg, name, variant).encode()
+    raise IconsError(f'{name}: no such variant')
 
 
 def read_manifest(project):

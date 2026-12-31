@@ -65,6 +65,9 @@ class GaletteIconsTest(unittest.TestCase):
             {'users.svg': 'icons/users', '../other.svg': 'icons/users'},
             {'users.svg': 'icons/users', 'other.php': 'icons/users'},
             {'users.svg': 'icons/users', 'small.svg': 'small/maps@outline'},
+            {'users.svg': 'icons/users', 'plain.svg': 'icons/users@plain'},
+            {'users.svg': 'icons/users', 'unknown.svg': 'small/maps@red'},
+            {'users.svg': 'icons/users', 'dark.svg': 'small/objectslend-arrows@dark'},
             {'users.svg': 'icons/users', 'mask.svg': 'icons/theme-biscuit@outline'},
         ):
             with self.subTest(icons=icons):
@@ -94,6 +97,28 @@ class GaletteIconsTest(unittest.TestCase):
             content = (self.project / f'{name}.svg').read_text()
             ET.fromstring(content)
             self.assertGreater(content.count('stroke="#fff"'), 0, name)
+
+    def test_variants(self):
+        names = [name for name in self.run_command('list').stdout.split() if name.startswith('small/')]
+        self.write({
+            f'{variant}/{name}.svg': f'{name}@{variant}' for name in names for variant in ('plain', 'yellow')
+        })
+        result = self.run_command('sync', self.project)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(0, self.run_command('check', self.project).returncode)
+        for name in names:
+            #outlines are the only lines of that width
+            self.assertIn('stroke-width="5.4"', (ROOT / f'{name}.svg').read_text(), name)
+            for variant in ('plain', 'yellow'):
+                content = (self.project / f'{variant}/{name}.svg').read_text()
+                ET.fromstring(content)
+                self.assertNotIn('stroke-width="5.4"', content, name)
+                self.assertEqual(variant == 'yellow', '<rect width="32"' in content, name)
+
+    def test_dark_variant(self):
+        self.write({'galette.svg': 'small/galette@dark'})
+        self.assertEqual(0, self.run_command('sync', self.project).returncode)
+        self.assertIn('fill="#19191a"', (self.project / 'galette.svg').read_text())
 
 
 if __name__ == '__main__':

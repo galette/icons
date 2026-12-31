@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SETS = {
     'icons': ('Icons', 'From 40 pixels.', (54,)),
     'plugins': ('Plugins', 'From 40 pixels.', (54,)),
-    'small': ('Small drawings', 'Down to 16 pixels, their outline is part of them.', (16, 32)),
+    'small': ('Small drawings', 'Down to 16 pixels, their outline is part of them. They can also be copied without it, or on a square.', (16, 32)),
 }
 # The look is the presentation layout of galette/theme-ghpages, loaded from its
 # site: the page follows the theme with nothing to copy. The markup has to keep
