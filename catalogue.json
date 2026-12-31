@@ -174,7 +174,7 @@
     "plugins/stripe": "Stripe plugin, original drawing | paiement, carte bancaire",
     "small/activities": "Activities plugin | activités",
     "small/auto": "Auto plugin | voiture, véhicules",
-    "small/dish": "Telemetry | télémétrie, antenne",
+    "small/dish": "Telemetry, for favicons | télémétrie, antenne",
     "small/events": "Events plugin | événements, calendrier",
     "small/galette": "Galette | biscuit, logo",
     "small/gauge": "Administration of the telemetry | jauge, mesure",
@@ -185,5 +185,6 @@
     "small/oauth2": "OAuth2 plugin | connexion, clé",
     "small/objectslend": "Objects lend plugin | prêt, objets, carton",
     "small/registration": "Registration of an organization | enregistrement, maison, association",
-    "small/stripe": "Stripe plugin, original drawing | paiement, carte bancaire"
+    "small/stripe": "Stripe plugin, original drawing | paiement, carte bancaire",
+    "small/telemetry": "Telemetry, with waves | télémétrie, antenne, ondes, envoi"
 }
